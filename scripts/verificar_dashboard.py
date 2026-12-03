@@ -1,7 +1,7 @@
 """Abre um dashboard HTML em um navegador headless e confere o básico.
 
 Uso: python scripts/verificar_dashboard.py solucao/dashboard.html [--estrito] [--captura pasta]
-Requer: pip install playwright && playwright install chromium
+Requer: pip install playwright plotly (o plotly fornece o JS local, sem internet) && playwright install chromium
 Dados sintéticos para fins didáticos.
 
 Verifica: ausência de erros no console, casos de data/casos_teste.json contra
