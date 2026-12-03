@@ -10,8 +10,10 @@ jobs:
           python-version: '3.11'
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python data/gerar_dados.py
+      - run: python scripts/exportar_dados.py
+      - run: python scripts/montar_gabarito.py
+      - name: Gabarito atualizado
+        run: git diff --exit-code -- data/atlas_dados.json solucao/dashboard.html
       - run: pytest -q
-        env:
-          PAINELQA_SOLUCAO: '1'
-          MPLBACKEND: Agg
+      - run: playwright install --with-deps chromium
+      - run: python scripts/verificar_dashboard.py solucao/dashboard.html --estrito

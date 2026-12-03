@@ -2,7 +2,7 @@
 
 Dados sintéticos para fins didáticos.
 
-Recrie as imagens na raiz: `python docs/gerar_antipadroes.py`.
+Estas comparações também existem de forma interativa na aba Antipadrões do dashboard (etapa 8). Professor: recrie as imagens com `python docs/gerar_antipadroes.py`.
 
 ## Eixo truncado
 
