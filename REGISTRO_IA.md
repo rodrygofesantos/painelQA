@@ -4,9 +4,9 @@ Disciplina: Engenharia de Software com IA.
 Dados sintéticos para fins didáticos.
 
 Plataforma e ambiente utilizados: TODO
-Capacidades verificadas (arquivos, Python, dependências, terminal, prévia): TODO
+Capacidades verificadas (anexos, prévia de HTML, execução de código, internet para a biblioteca de gráficos): TODO
 
-Preencha após revisar cada etapa. Cole saídas reais ou indique o caminho da evidência. Não registre como executado algo que a IA apenas sugeriu.
+Preencha após revisar cada etapa; informe também o nome do arquivo salvo (por exemplo, dashboard_v3.html). Cole saídas reais ou indique o caminho da evidência. Não registre como executado algo que a IA apenas sugeriu.
 
 | Etapa | Pedido enviado e alteração gerada | Verificação e evidência | Estado: aprovado / falhou / não executado | Minha decisão ou correção |
 |---|---|---|---|---|

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projeto Atlas — painel de qualidade</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js"></script>
+<style>
+:root{--baixo:#287D8E;--medio:#B78016;--alto:#C44747;--tinta:#1f2933;--suave:#5f6b7a;--linha:#d9dee5;--fundo:#f6f7f9;--cartao:#fff}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--tinta);background:var(--fundo)}
+header{padding:18px 24px 0;background:var(--cartao);border-bottom:1px solid var(--linha)}
+h1{margin:0;font-size:22px}
+.sub{color:var(--suave);font-size:13px;margin:2px 0 12px}
+nav{display:flex;gap:4px}
+nav button{border:0;background:none;padding:10px 16px;font:inherit;cursor:pointer;border-bottom:3px solid transparent;color:var(--suave)}
+nav button[aria-selected=true]{color:var(--tinta);border-color:var(--tinta);font-weight:600}
+main{max-width:1180px;margin:0 auto;padding:20px 24px 40px}
+section[hidden]{display:none}
+.cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:8px;padding:16px;margin-bottom:16px}
+.decisao{border-left:5px solid var(--alto)}
+.decisao h2{margin:0 0 4px;font-size:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--cartao);border:1px solid var(--linha);border-radius:8px;padding:14px}
+.kpi .nome{font-size:13px;color:var(--suave)}
+.kpi .valor{font-size:30px;font-weight:700;margin:2px 0}
+.kpi .meta{font-size:13px}
+.kpi .delta{font-size:13px;margin-top:4px}
+.kpi .periodo{font-size:12px;color:var(--suave);margin-top:4px}
+.ok{color:var(--baixo)}.ruim{color:var(--alto)}
+.selo{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;color:#fff;margin-left:6px;vertical-align:middle}
+.selo.ok{background:var(--baixo)}.selo.ruim{background:var(--alto)}
+.nota{font-size:13px;color:var(--suave)}
+.filtros{display:flex;flex-wrap:wrap;gap:20px;align-items:end}
+.filtros fieldset{border:0;padding:0;margin:0}
+.filtros legend{font-weight:600;font-size:13px;margin-bottom:4px;padding:0}
+.filtros label{margin-right:12px;font-size:14px;cursor:pointer}
+.filtros input[type=range]{width:140px;vertical-align:middle}
+button.sec{border:1px solid var(--linha);background:#fff;border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.grade{grid-template-columns:1fr}}
+.grafico{width:100%}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--linha);text-align:left}
+th{background:#eef1f5;cursor:pointer;user-select:none}
+td.n,th.n{text-align:right}
+.vazio{padding:28px;text-align:center;color:var(--suave);border:1px dashed var(--linha);border-radius:8px}
+.rotulo{display:inline-block;font-weight:700;font-size:12px;padding:2px 8px;border-radius:4px;color:#fff}
+.rotulo.errado{background:var(--alto)}.rotulo.certo{background:var(--baixo)}
+.pf{font-weight:700}.pf.passou{color:var(--baixo)}.pf.falhou{color:var(--alto)}
+h3{margin:0 0 6px;font-size:16px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Projeto Atlas — painel de qualidade</h1>
+  <div class="sub">Engenharia de Software com IA • Dados sintéticos para fins didáticos</div>
+  <nav role="tablist">
+    <button role="tab" id="t-exec" aria-selected="true" data-aba="executivo">Executivo</button>
+    <button role="tab" id="t-tec" aria-selected="false" data-aba="tecnico">Técnico</button>
+    <button role="tab" id="t-anti" aria-selected="false" data-aba="antipadroes">Antipadrões</button>
+    <button role="tab" id="t-ver" aria-selected="false" data-aba="verificacoes">Verificações</button>
+  </nav>
+</header>
+<main>
+
+<section id="executivo">
+  <div class="cartao decisao" id="decisao"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="cartao nota" id="contexto"></div>
+  <div class="cartao">
+    <h3>Defeitos por período: histórico e previsão exploratória</h3>
+    <div id="g-tendencia" class="grafico"></div>
+    <p class="nota" id="nota-tendencia"></p>
+  </div>
+</section>
+
+<section id="tecnico" hidden>
+  <div class="cartao filtros">
+    <fieldset><legend>Módulos (filtra barras, dispersão, tabela e heatmap)</legend><div id="f-modulos"></div></fieldset>
+    <fieldset><legend>Sprints (filtra somente o heatmap)</legend>
+      <label>De <input type="range" id="f-s1" min="1" max="6" value="1"> <b id="v-s1">1</b></label>
+      <label>Até <input type="range" id="f-s2" min="1" max="6" value="6"> <b id="v-s2">6</b></label>
+    </fieldset>
+    <button class="sec" id="f-reset">Restaurar filtros</button>
+  </div>
+  <div id="area-filtrada">
+    <div class="grade">
+      <div class="cartao"><div id="g-barras" class="grafico"></div></div>
+      <div class="cartao"><div id="g-dispersao" class="grafico"></div></div>
+    </div>
+    <div class="cartao"><div id="g-heatmap" class="grafico"></div>
+      <p class="nota" id="nota-heatmap"></p></div>
+    <div class="cartao"><h3>Componentes selecionados</h3><div id="tabela"></div>
+      <p class="nota">Cobertura e probabilidade são retratos estáticos do cenário; não há histórico por sprint para os componentes. Clique no cabeçalho para ordenar.</p></div>
+  </div>
+  <div class="vazio" id="vazio" hidden>Selecione ao menos um módulo para explorar os dados.</div>
+  <div class="cartao">
+    <div id="g-km" class="grafico"></div>
+    <p class="nota" id="nota-km"></p>
+  </div>
+  <p class="nota">Cobertura mostra onde testamos. Risco mostra onde ainda precisamos de evidência.</p>
+</section>
+
+<section id="antipadroes" hidden>
+  <div class="cartao filtros">
+    <fieldset><legend>Antipadrão</legend>
+      <select id="sel-anti">
+        <option value="eixo">Eixo de barras truncado</option>
+        <option value="cores">Cores sem significado</option>
+        <option value="vaidade">Volume sem denominador</option>
+      </select></fieldset>
+  </div>
+  <div class="grade">
+    <div class="cartao"><span class="rotulo errado">ERRADO</span><div id="g-errado" class="grafico"></div></div>
+    <div class="cartao"><span class="rotulo certo">CORRIGIDO</span><div id="g-certo" class="grafico"></div></div>
+  </div>
+  <div class="cartao" id="expl-anti"></div>
+  <p class="nota">Estas versões são didáticas e ficam separadas do painel real.</p>
+</section>
+
+<section id="verificacoes" hidden>
+  <div class="cartao"><h3>Contagens dos dados</h3><div id="ver-dados"></div></div>
+  <div class="cartao"><h3>Casos de teste das métricas</h3><p id="ver-resumo"></p><div id="ver-casos"></div></div>
+</section>
+</main>
+
+<script>
+const DADOS = /*DADOS*/null;
+const CASOS = /*CASOS*/null;
+</script>
+<script>
+"use strict";
+/* ============ Métricas (contratos do README) ============ */
+function _num(v, nome){
+  if(typeof v!=="number"||!Number.isFinite(v)||v<0) throw new Error(nome+" deve ser finito e não negativo.");
+}
+function densidadeDefeitos(defeitos, loc){
+  _num(defeitos,"Defeitos"); _num(loc,"LOC");
+  if(loc===0) throw new Error("LOC deve ser positivo.");
+  return defeitos/loc*1000;
+}
+function taxaFalha(falhas, total){
+  _num(falhas,"Falhas"); _num(total,"Total");
+  if(total===0||falhas>total) throw new Error("Total deve ser positivo e maior ou igual às falhas.");
+  return falhas/total;
+}
+function mediaTempos(tempos, pesos){
+  if(tempos.length!==pesos.length) throw new Error("Tempos e pesos devem ter o mesmo tamanho.");
+  let soma=0, qtd=0;
+  tempos.forEach((t,i)=>{
+    const p=pesos[i]; _num(p,"Peso");
+    if(p===0) return;
+    _num(t,"Tempo"); soma+=t*p; qtd+=p;
+  });
+  return qtd? soma/qtd : NaN;
+}
+const mttd=(t,p)=>mediaTempos(t,p);
+const mttr=(t,p)=>mediaTempos(t,p);
+function nivelRisco(p){
+  _num(p,"Probabilidade");
+  if(p>1) throw new Error("Probabilidade deve estar entre 0 e 1.");
+  return p<0.30?"baixo":p<0.60?"médio":"alto";
+}
+window.AtlasMetricas={densidadeDefeitos,taxaFalha,mediaTempos,mttd,mttr,nivelRisco};
+
+/* ============ Utilitários ============ */
+const COR={"baixo":"#287D8E","médio":"#B78016","alto":"#C44747"};
+const NEUTRO="#287D8E", ALERTA="#C44747", CINZA="#8a94a3";
+const pct=(v,d=1)=>(v*100).toFixed(d).replace(".",",")+"%";
+const f1=(v,d=2)=>v.toFixed(d).replace(".",",");
+const soma=a=>a.reduce((s,x)=>s+x,0);
+const CFG={responsive:true,displaylogo:false};
+const BASE={font:{family:"system-ui, sans-serif",size:12,color:"#1f2933"},paper_bgcolor:"#fff",plot_bgcolor:"#fff",margin:{l:60,r:20,t:50,b:50}};
+const lay=o=>Object.assign({},BASE,o);
+const MODS=[...new Set(DADOS.modulos.map(m=>m.modulo))].sort((a,b)=>a.localeCompare(b,"pt"));
+
+/* ============ Abas ============ */
+const desenhado={};
+function abrirAba(id){
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.aba===id));
+  document.querySelectorAll("main > section").forEach(s=>s.hidden=s.id!==id);
+  if(id==="executivo") desenharTendencia();
+  if(id==="tecnico") desenharTecnico();
+  if(id==="antipadroes") desenharAnti();
+}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>abrirAba(b.dataset.aba)));
+
+/* ============ Executivo ============ */
+function indicadores(linhas){
+  return {
+    taxa:taxaFalha(soma(linhas.map(l=>l.falhas)),soma(linhas.map(l=>l.total)))*100,
+    mttd:mttd(linhas.map(l=>l.mttd_h),linhas.map(l=>l.falhas)),
+    mttr:mttr(linhas.map(l=>l.mttr_h),linhas.map(l=>l.falhas))
+  };
+}
+const datas=[...new Set(DADOS.execucoes_teste.map(e=>e.data))].sort();
+const jAtual=datas.slice(-7), jAnt=datas.slice(-14,-7);
+const atual=indicadores(DADOS.execucoes_teste.filter(e=>jAtual.includes(e.data)));
+const anterior=indicadores(DADOS.execucoes_teste.filter(e=>jAnt.includes(e.data)));
+const estoque=s=>soma(DADOS.defeitos_sprint.filter(d=>d.sprint===s).map(d=>d.defeitos_abertos));
+const est6=estoque(6), est5=estoque(5);
+const fmtData=d=>d.split("-").reverse().join("/");
+const per=`${fmtData(jAtual[0])} a ${fmtData(jAtual[6])} vs ${fmtData(jAnt[0])} a ${fmtData(jAnt[6])}`;
+
+function cartaoKpi(nome,valor,txt,meta,atingiu,delta,unidadeDelta,periodo){
+  const bom=delta<=0;
+  return `<div class="kpi" data-kpi="${nome}"><div class="nome">${nome}</div>
+    <div class="valor">${txt}</div>
+    <div class="meta">Meta: ${meta} <span class="selo ${atingiu?"ok":"ruim"}">${atingiu?"dentro da meta":"fora da meta"}</span></div>
+    <div class="delta ${bom?"ok":"ruim"}">${delta>0?"▲":delta<0?"▼":"■"} ${(delta>=0?"+":"−")+f1(Math.abs(delta))} ${unidadeDelta} ${bom?"(melhor)":"(pior)"}</div>
+    <div class="periodo">${periodo}</div></div>`;
+}
+function montarExecutivo(){
+  const piorou=["taxa","mttd"].filter(k=>atual[k]>anterior[k]);
+  document.getElementById("decisao").innerHTML=
+    `<h2>Decisão: priorizar evidências em Autenticação</h2>
+     <div>Autenticação passou de 12 para 14 defeitos abertos na última sprint e é o módulo com maior estoque. O estoque total subiu de ${est5} para ${est6}, acima da meta didática de 25. Priorize testes orientados a risco e a investigação das falhas recorrentes.</div>`;
+  document.getElementById("kpis").innerHTML=
+    cartaoKpi("Taxa de falha",atual.taxa,f1(atual.taxa)+"%","≤ 5%",atual.taxa<=5,atual.taxa-anterior.taxa,"p.p.","Últimos 7 dias: "+per)+
+    cartaoKpi("MTTD",atual.mttd,f1(atual.mttd)+" h","≤ 4 h",atual.mttd<=4,atual.mttd-anterior.mttd,"h","Ponderado por falhas. "+per)+
+    cartaoKpi("MTTR",atual.mttr,f1(atual.mttr)+" h","≤ 12 h",atual.mttr<=12,atual.mttr-anterior.mttr,"h","Ponderado por falhas. "+per)+
+    cartaoKpi("Defeitos abertos",est6,String(est6),"≤ 25",est6<=25,est6-est5,"defeitos","Estoque da sprint 6 vs sprint 5 (não some sprints)");
+  const m=DADOS.modulos;
+  const cob=soma(m.map(x=>x.cobertura*x.loc))/soma(m.map(x=>x.loc));
+  const dens=densidadeDefeitos(soma(m.map(x=>x.defeitos)),soma(m.map(x=>x.loc)));
+  document.getElementById("contexto").innerHTML=
+    `<b>Retrato dos componentes (contexto, sem tendência):</b> cobertura ponderada por LOC = ${pct(cob)}; densidade = ${f1(dens)} defeitos/KLOC. Não há histórico para estimar a evolução destes dois indicadores. Menor é melhor nos quatro KPIs acima; metas são escolhas didáticas, não padrões universais.`;
+}
+function regressao(h){
+  const n=h.length, mx=soma(h.map(x=>x.periodo))/n, my=soma(h.map(x=>x.defeitos))/n;
+  const b=soma(h.map(x=>(x.periodo-mx)*(x.defeitos-my)))/soma(h.map(x=>(x.periodo-mx)**2));
+  const a=my-b*mx;
+  return {a,b,prever:p=>Math.max(0,a+b*p)};
+}
+function desenharTendencia(){
+  const h=DADOS.historico_defeitos, r=regressao(h), fut=[6,7,8], prev=fut.map(r.prever);
+  Plotly.react("g-tendencia",[
+    {x:h.map(x=>x.periodo),y:h.map(x=>x.defeitos),mode:"lines+markers",name:"Observado",line:{color:NEUTRO},hovertemplate:"Período %{x}<br>%{y} defeitos (observado)<extra></extra>"},
+    {x:[5,...fut],y:[h[h.length-1].defeitos,...prev],mode:"lines+markers",name:"Previsão linear",line:{color:"#B78016",dash:"dash"},hovertemplate:"Período %{x}<br>%{y:.1f} defeitos (previsão)<extra></extra>"}
+  ],lay({height:340,xaxis:{title:"Período",dtick:1,range:[0.7,8.5]},yaxis:{title:"Defeitos",range:[0,30]},
+    shapes:[{type:"rect",xref:"x",yref:"paper",x0:5.5,x1:8.5,y0:0,y1:1,fillcolor:"rgba(120,130,145,0.13)",line:{width:0},layer:"below"}],
+    annotations:[{x:7,y:1,yref:"paper",text:"Janela de previsão",showarrow:false,yanchor:"bottom",font:{color:"#5f6b7a"}}],
+    legend:{orientation:"h",y:-0.25}}),CFG);
+  document.getElementById("nota-tendencia").innerHTML=
+    `Previsão dos períodos 6–8: ${prev.map(v=>f1(v,1)).join("; ")} defeitos, por regressão linear simples (inclinação ${f1(r.b)}/período). A faixa sombreada marca o futuro, <b>não</b> um intervalo de confiança. Com apenas cinco observações a incerteza é grande; mudanças de processo podem invalidar a tendência.`;
+}
+
+/* ============ Técnico ============ */
+const estado={modulos:new Set(MODS),s1:1,s2:6};
+function montarFiltros(){
+  document.getElementById("f-modulos").innerHTML=MODS.map(m=>`<label><input type="checkbox" value="${m}" checked> ${m}</label>`).join("");
+  document.querySelectorAll("#f-modulos input").forEach(c=>c.addEventListener("change",()=>{
+    c.checked?estado.modulos.add(c.value):estado.modulos.delete(c.value); desenharTecnico();}));
+  const ajustar=(quem)=>{
+    let a=+document.getElementById("f-s1").value, b=+document.getElementById("f-s2").value;
+    if(a>b){ if(quem==="s1") b=a; else a=b; }
+    document.getElementById("f-s1").value=a; document.getElementById("f-s2").value=b;
+    estado.s1=a; estado.s2=b;
+    document.getElementById("v-s1").textContent=a; document.getElementById("v-s2").textContent=b;
+    desenharTecnico();
+  };
+  document.getElementById("f-s1").addEventListener("input",()=>ajustar("s1"));
+  document.getElementById("f-s2").addEventListener("input",()=>ajustar("s2"));
+  document.getElementById("f-reset").addEventListener("click",()=>{
+    estado.modulos=new Set(MODS); estado.s1=1; estado.s2=6;
+    document.querySelectorAll("#f-modulos input").forEach(c=>c.checked=true);
+    ["s1","s2"].forEach((k,i)=>{document.getElementById("f-"+k).value=i?6:1;document.getElementById("v-"+k).textContent=i?6:1;});
+    desenharTecnico();
+  });
+}
+function barrasRisco(m){
+  const o=[...m].sort((a,b)=>a.prob_defeito-b.prob_defeito);
+  const traces=["baixo","médio","alto"].map(n=>{
+    const g=o.filter(x=>nivelRisco(x.prob_defeito)===n);
+    return {type:"bar",orientation:"h",name:n[0].toUpperCase()+n.slice(1),marker:{color:COR[n]},
+      y:g.map(x=>x.module_id),x:g.map(x=>x.prob_defeito),
+      text:g.map(x=>pct(x.prob_defeito,0)),textposition:"outside",cliponaxis:false,
+      customdata:g.map(x=>[x.modulo,pct(x.cobertura,0)]),
+      hovertemplate:"<b>%{y}</b> (%{customdata[0]})<br>Probabilidade: %{x:.0%}<br>Cobertura: %{customdata[1]}<extra></extra>"};
+  });
+  Plotly.react("g-barras",traces,lay({height:440,title:{text:"Priorização pela probabilidade de defeito",font:{size:14}},
+    xaxis:{title:"Probabilidade de defeito (cenário sintético)",range:[0,1.08],tickformat:".0%"},
+    yaxis:{title:"Componente",categoryorder:"array",categoryarray:o.map(x=>x.module_id)},
+    legend:{title:{text:"Risco"},orientation:"h",y:-0.2},barmode:"overlay"}),CFG);
+}
+function dispersaoRisco(m){
+  const traces=["baixo","médio","alto"].map(n=>{
+    const g=m.filter(x=>nivelRisco(x.prob_defeito)===n);
+    return {type:"scatter",mode:"markers+text",name:n[0].toUpperCase()+n.slice(1),
+      x:g.map(x=>x.prob_defeito),y:g.map(x=>x.cobertura),
+      text:g.map(x=>["PAY-091","AUTH-002","ORD-114","REP-045"].includes(x.module_id)?x.module_id:""),textposition:"top right",
+      marker:{color:COR[n],size:g.map(x=>8+x.loc/1200),line:{color:"#fff",width:1}},
+      customdata:g.map(x=>[x.module_id,x.modulo,(x.loc/1000).toFixed(1)]),
+      hovertemplate:"<b>%{customdata[0]}</b> (%{customdata[1]})<br>Probabilidade: %{x:.0%}<br>Cobertura: %{y:.0%}<br>%{customdata[2]} KLOC<extra></extra>"};
+  });
+  Plotly.react("g-dispersao",traces,lay({height:440,title:{text:"Cobertura e risco: onde falta evidência?",font:{size:14}},
+    xaxis:{title:"Probabilidade de defeito (cenário sintético)",range:[0,1],tickformat:".0%"},
+    yaxis:{title:"Cobertura de código",range:[0,1],tickformat:".0%"},
+    shapes:[{type:"rect",x0:0.6,x1:1,y0:0,y1:0.6,fillcolor:"rgba(196,71,71,0.10)",line:{width:0},layer:"below"},
+      {type:"line",x0:0.6,x1:0.6,y0:0,y1:1,line:{color:CINZA,dash:"dot"}},{type:"line",x0:0,x1:1,y0:0.6,y1:0.6,line:{color:CINZA,dash:"dot"}}],
+    annotations:[{x:0.8,y:0.04,text:"Alto risco e baixa cobertura (< 60%)",showarrow:false,font:{color:ALERTA,size:11}}],
+    legend:{title:{text:"Risco"},orientation:"h",y:-0.2}}),CFG);
+}
+function heatmapSprints(){
+  const mods=MODS.filter(m=>estado.modulos.has(m));
+  const sprints=[]; for(let s=estado.s1;s<=estado.s2;s++) sprints.push(s);
+  const z=mods.map(m=>sprints.map(s=>DADOS.defeitos_sprint.find(d=>d.modulo===m&&d.sprint===s).defeitos_abertos));
+  Plotly.react("g-heatmap",[{type:"heatmap",x:sprints.map(s=>"Sprint "+s),y:mods,z,zmin:0,zmax:14,
+    colorscale:[[0,"#ffffcc"],[0.5,"#fd8d3c"],[1,"#bd0026"]],colorbar:{title:{text:"Defeitos abertos"}},
+    text:z.map(r=>r.map(String)),texttemplate:"%{text}",
+    hovertemplate:"%{y}<br>%{x}: %{z} defeitos abertos<extra></extra>"}],
+    lay({height:130+mods.length*55,title:{text:"Evolução dos defeitos abertos (estoque ao fim de cada sprint)",font:{size:14}},
+    margin:{l:110,r:20,t:50,b:40}}),CFG);
+  document.getElementById("nota-heatmap").textContent=
+    `Cada célula é o estoque ao fim da sprint; os valores não são somados entre sprints, pois o mesmo defeito pode persistir. Sprint ${estado.s1}${estado.s1===estado.s2?"":" a "+estado.s2}.`;
+}
+function tabela(m){
+  const cols=[["module_id","Componente"],["modulo","Módulo"],["loc","LOC","n"],["cobertura","Cobertura","n"],["prob_defeito","Prob. defeito","n"],["risco","Risco"],["defeitos","Defeitos","n"]];
+  const linhas=m.map(x=>({...x,risco:nivelRisco(x.prob_defeito)}));
+  const ord=tabela.ord||["prob_defeito",-1];
+  linhas.sort((a,b)=>(a[ord[0]]>b[ord[0]]?1:a[ord[0]]<b[ord[0]]?-1:0)*ord[1]);
+  const fmt={cobertura:v=>pct(v,0),prob_defeito:v=>pct(v,0),loc:v=>v.toLocaleString("pt-BR")};
+  document.getElementById("tabela").innerHTML=`<table><thead><tr>${cols.map(c=>`<th class="${c[2]||""}" data-c="${c[0]}">${c[1]}${ord[0]===c[0]?(ord[1]>0?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>${
+    linhas.map(l=>`<tr>${cols.map(c=>`<td class="${c[2]||""}">${(fmt[c[0]]||(v=>v))(l[c[0]])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  document.querySelectorAll("#tabela th").forEach(th=>th.addEventListener("click",()=>{
+    const c=th.dataset.c; tabela.ord=[c,(ord[0]===c?-ord[1]:1)]; tabela(m);}));
+}
+/* Kaplan-Meier com IC de 95% (log-log, como lifelines) */
+function kaplanMeier(obs){
+  const tempos=[...new Set(obs.filter(o=>o.falhou).map(o=>o.semana))].sort((a,b)=>a-b);
+  let S=1, v=0; const pts=[{t:0,S:1,lo:1,hi:1}];
+  tempos.forEach(t=>{
+    const n=obs.filter(o=>o.semana>=t).length, d=obs.filter(o=>o.semana===t&&o.falhou).length;
+    S*=1-d/n; v+= n>d? d/(n*(n-d)) : 0;
+    const u=S>0&&S<1? 1.96*Math.sqrt(v)/Math.abs(Math.log(S)) : 0;
+    pts.push({t,S,lo:S>0&&S<1?Math.pow(S,Math.exp(u)):S,hi:S>0&&S<1?Math.pow(S,Math.exp(-u)):S});
+  });
+  return pts;
+}
+function valorEm(pts,t){let r=pts[0];pts.forEach(p=>{if(p.t<=t)r=p;});return r;}
+function desenharKM(){
+  const versoes=["anterior","atual"], cor={anterior:CINZA,atual:NEUTRO}, traces=[], res={};
+  versoes.forEach(v=>{
+    const obs=DADOS.incidentes.filter(o=>o.versao===v), pts=kaplanMeier(obs), ult=pts[pts.length-1];
+    const ext=[...pts,{...ult,t:16}];
+    res[v]=valorEm(pts,16);
+    const nome="Versão "+v, rgba=cor[v]==NEUTRO?"rgba(40,125,142,0.18)":"rgba(138,148,163,0.22)";
+    const degrau=k=>{const x=[],y=[];ext.forEach((p,i)=>{if(i){x.push(p.t);y.push(ext[i-1][k]);}x.push(p.t);y.push(p[k]);});return [x,y];};
+    const [xh,yh]=degrau("hi"), [xl,yl]=degrau("lo");
+    traces.push({x:[...xh,...xl.reverse()],y:[...yh,...yl.reverse()],type:"scatter",mode:"lines",fill:"toself",fillcolor:rgba,line:{width:0},hoverinfo:"skip",showlegend:false});
+    traces.push({x:ext.map(p=>p.t),y:ext.map(p=>p.S),type:"scatter",mode:"lines",line:{color:cor[v],shape:"hv",width:2.5},name:nome,
+      hovertemplate:"Semana %{x}<br>Sobrevivência: %{y:.1%}<extra>"+nome+"</extra>"});
+    const cens=obs.filter(o=>!o.falhou);
+    if(cens.length){const s=valorEm(pts,cens[0].semana).S;
+      traces.push({x:[...new Set(cens.map(o=>o.semana))],y:[...new Set(cens.map(o=>o.semana))].map(t=>valorEm(pts,t).S),mode:"markers",
+        marker:{symbol:"cross-thin-open",size:11,color:cor[v],line:{width:2,color:cor[v]}},name:`Censura (${v}): ${cens.length}`,
+        hovertemplate:`Censura administrativa na semana %{x}: ${cens.length} unidades<extra>${nome}</extra>`});}
+  });
+  Plotly.react("g-km",traces,lay({height:380,title:{text:"Kaplan-Meier: tempo até a primeira falha por versão",font:{size:14}},
+    xaxis:{title:"Tempo até a falha (semanas)",range:[0,16.3]},yaxis:{title:"Probabilidade de permanecer sem falha",range:[0,1.02],tickformat:".0%"},
+    legend:{orientation:"h",y:-0.25}}),CFG);
+  const dif=(res.atual.S-res.anterior.S)*100;
+  document.getElementById("nota-km").innerHTML=
+    `S(16): atual ${pct(res.atual.S,2)} (IC 95%: ${pct(res.atual.lo,1)}–${pct(res.atual.hi,1)}); anterior ${pct(res.anterior.S,2)} (IC 95%: ${pct(res.anterior.lo,1)}–${pct(res.anterior.hi,1)}). Diferença: ${f1(dif)} pontos percentuais. Os intervalos se sobrepõem: não há evidência de melhoria causal nem significância estatística. A marca na semana 16 indica <b>censura administrativa</b>, não falha. As curvas são globais por versão e não respondem aos filtros, pois incidentes.csv não tem módulo nem sprint.`;
+}
+function desenharTecnico(){
+  const sel=DADOS.modulos.filter(m=>estado.modulos.has(m.modulo));
+  const vazio=sel.length===0;
+  document.getElementById("area-filtrada").hidden=vazio;
+  document.getElementById("vazio").hidden=!vazio;
+  if(!vazio){barrasRisco(sel);dispersaoRisco(sel);heatmapSprints();tabela(sel);}
+  desenharKM();
+}
+
+/* ============ Antipadrões (versões didáticas, separadas do painel) ============ */
+const ANTI={
+  eixo:{expl:"O salto de 12 para 14 defeitos parece desproporcional quando a barra começa em 11. Barras codificam magnitude pelo comprimento: começar em zero preserva a comparação (+2, ou 16,7%).",
+    errado:()=>[[{type:"bar",x:["Sprint 5","Sprint 6"],y:[12,14],marker:{color:ALERTA}}],{yaxis:{range:[11,15],title:"Defeitos abertos em Autenticação"},title:{text:"Eixo começa em 11",font:{size:13}}}],
+    certo:()=>[[{type:"bar",x:["Sprint 5","Sprint 6"],y:[12,14],marker:{color:ALERTA},text:["12","14"],textposition:"outside"}],{yaxis:{range:[0,16],title:"Defeitos abertos em Autenticação"},title:{text:"Eixo começa em zero",font:{size:13}}}]},
+  cores:{expl:"As seis cores sugerem categorias que não existem. Uma cor mantém a atenção na evolução do mesmo módulo. No gráfico de risco, três cores são úteis porque representam categorias definidas.",
+    errado:()=>{const s=DADOS.defeitos_sprint.filter(d=>d.modulo==="Autenticação");
+      return [[{type:"bar",x:s.map(d=>"S"+d.sprint),y:s.map(d=>d.defeitos_abertos),marker:{color:["#e41a1c","#ff7f00","#ffd92f","#4daf4a","#377eb8","#984ea3"]}}],{yaxis:{range:[0,16],title:"Defeitos abertos em Autenticação"},title:{text:"Uma cor por sprint, sem significado",font:{size:13}}}];},
+    certo:()=>{const s=DADOS.defeitos_sprint.filter(d=>d.modulo==="Autenticação");
+      return [[{type:"bar",x:s.map(d=>"S"+d.sprint),y:s.map(d=>d.defeitos_abertos),marker:{color:ALERTA},text:s.map(d=>d.defeitos_abertos),textposition:"outside"}],{yaxis:{range:[0,16],title:"Defeitos abertos em Autenticação"},title:{text:"Uma cor para um mesmo módulo",font:{size:13}}}];}},
+  vaidade:{expl:"O volume sobe de 100 para 200 testes, mas as falhas sobem de 10 para 30. A taxa piora de 10% para 15%. Exibir o denominador e a meta de 5% permite avaliar o resultado. Volume pode ajudar a planejar capacidade, mas sozinho não demonstra qualidade.",
+    errado:()=>[[{type:"bar",x:["Antes","Depois"],y:[100,200],marker:{color:NEUTRO},text:["100","200"],textposition:"outside"}],{yaxis:{range:[0,240],title:"Testes executados"},title:{text:"Volume sem denominador: parece melhorar",font:{size:13}}}],
+    certo:()=>[[{type:"bar",x:["Antes (10/100)","Depois (30/200)"],y:[10,15],marker:{color:ALERTA},text:["10%","15%"],textposition:"outside"}],{yaxis:{range:[0,20],title:"Taxa de falha (%)"},title:{text:"Taxa com meta: piorou",font:{size:13}},
+      shapes:[{type:"line",xref:"paper",x0:0,x1:1,y0:5,y1:5,line:{color:CINZA,dash:"dash"}}],annotations:[{xref:"paper",x:1,y:5,text:"Meta ≤ 5%",showarrow:false,yanchor:"bottom",xanchor:"right"}]}]}
+};
+function desenharAnti(){
+  const a=ANTI[document.getElementById("sel-anti").value];
+  [["g-errado",a.errado],["g-certo",a.certo]].forEach(([id,f])=>{
+    const [dados,l]=f(); Plotly.react(id,dados,lay(Object.assign({height:340,showlegend:false},l)),CFG);});
+  document.getElementById("expl-anti").innerHTML="<b>Por que importa:</b> "+a.expl;
+}
+document.getElementById("sel-anti").addEventListener("change",desenharAnti);
+
+/* ============ Verificações ============ */
+function decodificar(v){
+  if(v==="NaN") return NaN; if(v==="Infinity") return Infinity;
+  return Array.isArray(v)? v.map(decodificar) : v;
+}
+function executarCasos(){
+  return CASOS.casos.map(c=>{
+    let ok=false, obtido;
+    try{
+      obtido=window.AtlasMetricas[c.funcao](...decodificar(c.args));
+      if(c.erro) ok=false;
+      else if(c.esperado==="NaN") ok=Number.isNaN(obtido);
+      else if(typeof c.esperado==="number") ok=Math.abs(obtido-c.esperado)<1e-9;
+      else ok=obtido===c.esperado;
+    }catch(e){ obtido="erro: "+e.message; ok=!!c.erro; }
+    return {...c,obtido,ok};
+  });
+}
+function montarVerificacoes(){
+  const d=DADOS, contagens=[["Componentes (modulos)",d.modulos.length,14],["Registros de sprint",d.defeitos_sprint.length,24],
+    ["Períodos de histórico",d.historico_defeitos.length,5],["Observações de sobrevivência",d.incidentes.length,72],["Registros de execuções",d.execucoes_teste.length,168]];
+  document.getElementById("ver-dados").innerHTML=`<table><tr><th>Conjunto</th><th class="n">Linhas</th><th class="n">Esperado</th><th>Estado</th></tr>${
+    contagens.map(c=>`<tr><td>${c[0]}</td><td class="n">${c[1]}</td><td class="n">${c[2]}</td><td class="pf ${c[1]===c[2]?"passou":"falhou"}">${c[1]===c[2]?"passou":"falhou"}</td></tr>`).join("")}</table>`;
+  const r=executarCasos(), n=r.filter(x=>x.ok).length;
+  document.getElementById("ver-resumo").innerHTML=`<b>${n} de ${r.length}</b> casos passaram.`;
+  document.getElementById("ver-casos").innerHTML=`<table><tr><th>Função</th><th>Argumentos</th><th>Esperado</th><th>Obtido</th><th>Estado</th></tr>${
+    r.map(x=>`<tr><td>${x.funcao}</td><td>${JSON.stringify(x.args)}</td><td>${x.erro?"lança erro":x.esperado}</td><td>${String(x.obtido)}</td><td class="pf ${x.ok?"passou":"falhou"}">${x.ok?"passou":"falhou"}</td></tr>`).join("")}</table>`;
+  window.AtlasVerificacao={passaram:n,total:r.length};
+}
+
+montarExecutivo(); montarFiltros(); montarVerificacoes(); desenharTendencia();
+</script>
+</body>
+</html>
