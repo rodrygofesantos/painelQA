@@ -1,0 +1,26 @@
+# Dados sintéticos para fins didáticos
+modulo;sprint;defeitos_abertos
+Autenticação;1;3
+Autenticação;2;5
+Autenticação;3;8
+Autenticação;4;9
+Autenticação;5;12
+Autenticação;6;14
+Pagamentos;1;2
+Pagamentos;2;4
+Pagamentos;3;4
+Pagamentos;4;7
+Pagamentos;5;9
+Pagamentos;6;10
+Pedidos;1;1
+Pedidos;2;1
+Pedidos;3;2
+Pedidos;4;3
+Pedidos;5;3
+Pedidos;6;4
+Relatórios;1;1
+Relatórios;2;2
+Relatórios;3;1
+Relatórios;4;2
+Relatórios;5;3
+Relatórios;6;3

@@ -1,0 +1,16 @@
+# Dados sintéticos para fins didáticos
+module_id;modulo;loc;cobertura;prob_defeito;defeitos
+PAY-091;Pagamentos;12000;0.6;0.75;18
+ORD-114;Pedidos;9000;0.7;0.55;8
+REP-045;Relatórios;6000;0.45;0.25;3
+AUTH-002;Autenticação;10000;0.55;0.65;21
+SUB-001;Autenticação;1535;0.61;0.12;11
+SUB-002;Pagamentos;3598;0.77;0.22;13
+SUB-003;Pedidos;2208;0.94;0.29;2
+SUB-004;Relatórios;5414;0.82;0.35;11
+SUB-005;Autenticação;4079;0.62;0.43;2
+SUB-006;Pagamentos;4002;0.91;0.51;6
+SUB-007;Pedidos;5689;0.84;0.58;10
+SUB-008;Relatórios;4272;0.49;0.64;7
+SUB-009;Autenticação;1552;0.39;0.78;8
+SUB-010;Pagamentos;6149;0.73;0.88;12
