@@ -6,10 +6,10 @@ import streamlit as st
 RAIZ=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(RAIZ/"solucao"))
 from painelqa.metricas import taxa_falha, mttd, mttr, densidade_defeitos
-from painelqa.graficos import heatmap, dispersao, tendencia, sobrevivencia
+from painelqa.graficos import barras, heatmap, dispersao, tendencia, sobrevivencia
 st.set_page_config(page_title="Atlas | Qualidade",layout="wide")
 st.title("Projeto Atlas — painel de qualidade")
-st.caption("Dados sintéticos para fins didáticos")
+st.caption("Engenharia de Software com IA • Dados sintéticos para fins didáticos")
 def ler(nome):
     """Carrega um dos CSVs didáticos com seu comentário de cabeçalho."""
     return pd.read_csv(RAIZ/"data"/nome,sep=";",comment="#")
@@ -49,6 +49,7 @@ with tecnico:
         st.info("Selecione ao menos um módulo para explorar os dados.")
     else:
         recorte=estoque[estoque.modulo.isin(selecao)&estoque.sprint.between(*intervalo)]
+        st.pyplot(barras(modulos[modulos.modulo.isin(selecao)]))
         st.pyplot(heatmap(recorte))
         st.pyplot(dispersao(modulos[modulos.modulo.isin(selecao)]))
         st.caption("O filtro de sprint afeta apenas o heatmap. A dispersão usa o retrato estático dos componentes; PAY-091 tem cobertura de 60%, na fronteira do quadrante.")

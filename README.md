@@ -1,12 +1,25 @@
 # painelQA — Projeto Atlas
 
-Material da aula **Visualização Avançada de Dados de Qualidade**, da pós-graduação em Engenharia de Qualidade com IA e Análise de Dados.
+Material da aula **Visualização Avançada de Dados de Qualidade**, da disciplina **Engenharia de Software com IA**.
 
 **Dados sintéticos para fins didáticos.** Nenhuma informação representa um sistema real. Os CSVs começam com esse aviso em uma linha de comentário. As probabilidades são fornecidas pelo cenário, não calculadas por um modelo de IA treinado ou calibrado.
 
 > Cobertura mostra onde testamos. Risco mostra onde ainda precisamos de evidência.
 
-## Preparação e execução
+## Comece pela atividade com IA
+
+O objetivo é **especificar, construir e validar dashboards com assistência de IA**, em etapas. Você pratica requisitos, implementação incremental, testes, revisão de código e comunicação de decisões na Engenharia de Software com IA.
+
+1. Abra uma plataforma de IA de sua escolha e importe o repositório ou anexe os arquivos da atividade.
+2. Siga o [roteiro com prompts prontos](docs/roteiro_ia.md), começando pelo diagnóstico das capacidades do ambiente.
+3. Construa as abas Técnico e Executivo por incrementos, conferindo os dados e executando os testes a cada etapa relevante.
+4. Registre suas verificações em [REGISTRO_IA.md](REGISTRO_IA.md) e escreva a recomendação final em [RESPOSTA.md](RESPOSTA.md).
+
+Para executar inteiramente na plataforma, é necessário suporte a Python, instalação de dependências, terminal e prévia Streamlit. Se ela só gerar código, execute-o em um ambiente Python externo com os comandos abaixo. O roteiro explica os dois caminhos sem depender de fornecedor. O notebook é um apoio opcional ao percurso com IA.
+
+Para preparar um pacote sem o gabarito: `python scripts/empacotar_atividade.py`. O arquivo `dist/painelqa-aluno.zip` contém dados, esqueleto, testes, notebook e instruções.
+
+## Preparação e execução em ambiente Python
 
 Requer Python **3.11 ou superior**. Execute os comandos na raiz do repositório:
 
@@ -60,6 +73,9 @@ Abra `solucao/01_atividade_resolvida.ipynb` em um **kernel novo**. A variável `
 | `tests/test_metricas.py` | Fórmulas, limites e entradas inválidas |
 | `docs/antipadroes.md` | Comparações visuais e justificativas |
 | `RESPOSTA.md` | Entrega da recomendação final |
+| `docs/roteiro_ia.md` | Prompts e critérios de revisão das nove etapas |
+| `REGISTRO_IA.md` | Evidências, decisões e correções no trabalho com IA |
+| `scripts/empacotar_atividade.py` | Pacote para anexar à plataforma, sem gabarito |
 
 ## Dados e unidades
 
@@ -90,15 +106,17 @@ Taxa agregada usa soma de falhas dividida pela soma de execuções. Densidade ag
 
 ## Roteiro da atividade
 
-1. **Do dado bruto ao painel:** carregue `modulos.csv` e crie barras horizontais ordenadas pela probabilidade de defeito, com cores de risco.
-2. **KPIs:** implemente as funções de `src/painelqa/metricas.py` até `pytest` passar. Considere unidades, denominadores e entradas inválidas.
-3. **Dispersão multidimensional:** probabilidade prevista no eixo x, cobertura no eixo y, no máximo três cores de risco; destaque o quadrante de alto risco e baixa cobertura.
-4. **Heatmap:** reproduza o exemplo resolvido; escreva onde o risco está concentrado e como evolui. Distinga estoque de defeitos de probabilidade prevista.
-5. **Tendência e previsão:** use regressão linear ou média móvel para prever 6–8; diferencie a previsão por cor e sombreie a janela futura. Escreva uma frase sobre incerteza. Sombrear o futuro não cria um intervalo de confiança.
-6. **Kaplan-Meier:** compare as duas versões com `lifelines`; interprete sobrevivência e censura em semanas. Discuta a incerteza; curvas diferentes não bastam para afirmar melhoria estatística.
-7. **Antipadrão:** crie um gráfico errado (eixo truncado, arco-íris ou métrica de vaidade) e uma versão corrigida; justifique a correção. Veja [os exemplos](docs/antipadroes.md).
-8. **Dashboard:** complete `app/dashboard.py`. Executivo: 3–4 KPIs com metas e tendências, períodos de comparação e recomendação. Técnico: heatmap, dispersão e filtros por módulo e sprint, permitindo drill-down. Trate seleção vazia e explique quais gráficos cada filtro afeta.
-9. **Storytelling:** escreva em `RESPOSTA.md` um parágrafo respondendo: **“Onde ainda precisamos de evidência, e qual decisão você recomenda?”** Inclua evidências numéricas, meta, limitação e próxima ação.
+Use os prompts completos e os critérios de revisão em [docs/roteiro_ia.md](docs/roteiro_ia.md). Envie **um prompt por vez** e valide a entrega antes de avançar.
+
+1. **Preparar o ambiente e entender os dados:** Tabela dos cinco arquivos, diagnóstico do ambiente e saída real do teste inicial.
+2. **Construir e verificar as métricas:** Métricas implementadas, explicação das fórmulas e 26 testes passando no pacote do aluno.
+3. **Criar o primeiro gráfico e a aba Técnico:** Primeira versão executável do dashboard com barras e heatmap.
+4. **Adicionar dispersão, heatmap e filtros:** Dashboard técnico com três gráficos, tabela e filtros funcionando.
+5. **Construir a aba Executivo:** Dashboard executivo com quatro indicadores, metas, tendências e recomendação.
+6. **Separar histórico e previsão:** Gráfico de tendência integrado ao Executivo com previsão identificada.
+7. **Comparar versões com Kaplan-Meier:** Curvas integradas ao Técnico e interpretação da censura e da incerteza.
+8. **Revisar um antipadrão e validar o produto:** Comparação errado/certo, código final e registro dos testes realizados.
+9. **Explicar decisões e entregar:** RESPOSTA.md escrito pelo aluno, REGISTRO_IA.md e dashboard reproduzível.
 
 As metas sugeridas no gabarito são taxa de falha ≤ 5%, MTTD ≤ 4 h, MTTR ≤ 12 h e estoque total ≤ 25. Os três primeiros indicadores comparam os últimos sete dias com os sete anteriores; o estoque compara sprints 6 e 5. Menor é melhor. Uma tendência favorável não garante que a meta foi atingida.
 
@@ -107,12 +125,12 @@ As metas sugeridas no gabarito são taxa de falha ≤ 5%, MTTD ≤ 4 h, MTTR ≤
 | Critério | Peso | Evidência esperada |
 |---|---:|---|
 | Clareza e adequação do formato | 25% | Gráficos legíveis, eixos, unidades e formato compatível com a pergunta |
-| Correção das métricas | 20% | Testes passando, fórmulas e agregações corretas |
+| Correção das métricas | 20% | Testes do aluno passando, fórmulas corretas e saídas reais registradas |
 | Uso de meta, contexto e cor com significado | 20% | Metas explícitas, comparação temporal e paleta consistente |
 | Separação entre público executivo e técnico | 15% | Decisão e KPIs no Executivo; investigação e filtros no Técnico |
-| Interpretação escrita e recomendação | 20% | Conclusão sustentada em números, limitações e ação proposta |
+| Interpretação escrita e recomendação | 20% | Conclusão autoral com números, limitações, ação e revisão crítica da IA |
 
-Entregue os arquivos implementados, o notebook com gráficos e interpretações, a comparação errado/certo e `RESPOSTA.md`.
+Entregue os arquivos implementados, evidências dos dashboards e filtros, a comparação errado/certo, a saída real dos testes, `REGISTRO_IA.md` e `RESPOSTA.md`. O notebook com interpretações pode reunir as evidências, mas é opcional no percurso direto pela plataforma. A avaliação considera sua capacidade de revisar e justificar o software produzido com IA, além do resultado visual.
 
 ## Reprodução e validação
 
